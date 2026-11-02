@@ -21,12 +21,12 @@ Create an account in KOSHA. Confirm the email if prompted, then log in.
 Add a **fake** test entry. Reload the page and press **Sync now**. Open the same site in a different browser, log in as the same user, verify the record appears. Create another account and verify isolation (the other account must see no records).
 
 ## 4. Publish source with GitHub
-1. Create a **new PRIVATE** repository `kosha-finance` at https://github.com/new.
-2. Upload these starter files, not your personal ledger, receipts or spreadsheets.
-3. Keep the repo private; don't include API secret keys or private finance data.
+1. Upload only these clean starter files to the KOSHA repository.
+2. Whether the repository is public or private, never upload a personal ledger, receipts, spreadsheets, TFNs, ABNs, addresses, API secret keys or private finance data.
+3. Keep production credentials out of the repository; browser configuration may contain only a Supabase publishable key.
 
 ## 5. Deploy on Cloudflare Pages Free
-1. https://dash.cloudflare.com → Workers & Pages → Create application → Pages → Connect to Git → your private GitHub repository.
+1. https://dash.cloudflare.com → Workers & Pages → Create application → Pages → Connect to Git → your KOSHA GitHub repository.
 2. Choose **Framework preset: None**; output directory should be the repository root (`.`). No build command required for this static app.
 3. Deploy and copy the `https://<name>.pages.dev` website URL.
 4. In Supabase Authentication → URL Configuration, set that production URL and add the same URL as an allowed redirect URL.

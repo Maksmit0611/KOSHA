@@ -7,8 +7,8 @@
 Requirements: **Node.js 20+** for tests and Excel export, Python 3 for local file server, a modern web browser. The browser tracker has no `npm install` step.
 
 ```bash
-# After extracting this clean ZIP:
-cd KOSHA_ATO_COMPLETE_TRACKER_CODE_V5
+# After cloning this repository:
+cd KOSHA
 npm test
 python3 -m http.server 8000
 ```
@@ -52,7 +52,7 @@ This outputs Dashboard, Journeys, Expenses, Income, WorkingFromHome, ReviewQueue
 1. Create a Supabase project on the free tier; use `sql/01_kosha_records.sql` in SQL editor. The table enforces per-owner Row-Level Security. Do not assume RLS equals a security audit.
 2. Replace placeholders in `cloud-config.js` using only the Supabase Project URL + **publishable** key. Never paste `service_role` / `sb_secret` keys in browser files.
 3. Enable Email auth, confirmations and set the Pages URL in allowed auth redirects.
-4. Create a **private** GitHub repo and upload **this clean code folder only**, not `PRIVATE_DATA`, prior ledgers or personal workbooks.
+4. This public repository contains clean source only. Never upload `PRIVATE_DATA`, prior ledgers, receipts, personal workbooks, real addresses, TFNs, ABNs or credentials to GitHub.
 5. Deploy the static repo from Cloudflare Pages Free; framework preset None, build command blank, output directory `.`.
 6. Sign in, test two-user isolation with **synthetic records**, then import your private ledger via the app's **Import / merge records** control.
 7. Verify sign-out, reconnect, delete propagation and sync on a second browser. Do not invite the public until browser E2E, security, audit, backups, privacy and compliance checks pass.
