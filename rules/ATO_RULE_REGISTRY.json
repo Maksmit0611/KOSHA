@@ -1,0 +1,50 @@
+{
+  "registryVersion": "2026-10-25",
+  "country": "AU",
+  "state": "VIC",
+  "publisher": "Australian Taxation Office",
+  "sources": [
+    {
+      "rule": "car-2025-26",
+      "fy": "2025-26",
+      "centsPerKm": 88,
+      "capPerVehicleKm": 5000,
+      "url": "https://softwaredevelopers.ato.gov.au/cents-kilometre-deduction-rate-car-expenses-2024-determination"
+    },
+    {
+      "rule": "car-2026-27",
+      "fy": "2026-27",
+      "centsPerKm": 91,
+      "capPerVehicleKm": 5000,
+      "url": "https://softwaredevelopers.ato.gov.au/CentsperKilometreDeductionRateforCarExpenses"
+    },
+    {
+      "rule": "transport",
+      "url": "https://www.ato.gov.au/law/view/document?DocID=TXR/TR20211/NAT/ATO/00001",
+      "note": "Work-work generally deductible; home-work ordinarily private with limited exceptions."
+    },
+    {
+      "rule": "meals",
+      "url": "https://www.ato.gov.au/law/view/document?DocNum=0215000005&FullDocument=true&PiT=99991231235958",
+      "note": "Ordinary working-day food generally private; certain overtime and genuine overnight work-travel exceptions."
+    },
+    {
+      "rule": "wfh-2025-26",
+      "fy": "2025-26",
+      "fixedRateCentsPerHour": 70,
+      "url": "https://www.ato.gov.au/individuals-and-families/income-deductions-offsets-and-records/deductions-you-can-claim/working-from-home-expenses"
+    },
+    {
+      "rule": "wfh-2026-27",
+      "fy": "2026-27",
+      "fixedRateCentsPerHour": null,
+      "needsOfficialVerification": true,
+      "url": "https://www.ato.gov.au/individuals-and-families/income-deductions-offsets-and-records/deductions-you-can-claim/working-from-home-expenses"
+    }
+  ],
+  "notes": [
+    "Cents/km covers running costs including fuel for a qualifying car under that method; do not double claim.",
+    "ATO substantiation still required and home travel exceptions are fact dependent.",
+    "Do not use this project to automatically lodge tax returns."
+  ]
+}

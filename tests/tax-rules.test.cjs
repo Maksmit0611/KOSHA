@@ -1,0 +1,22 @@
+const {test}=require('node:test');
+const assert=require('node:assert/strict');
+const TAX=require('../tax-rules.js');
+test('Australian fiscal-year boundary',()=>{assert.equal(TAX.taxYear('2026-06-30'),'2025-26');assert.equal(TAX.taxYear('2026-07-01'),'2026-27');assert.equal(TAX.taxYear('2026-02-30'),null)});
+test('direct travel between different jobs is a potential candidate',()=>{assert.equal(TAX.eligibleTrip({from:'AIRPORT',to:'VU',direct:true}).status,'potential')});
+test('home commute is private',()=>{assert.equal(TAX.eligibleTrip({from:'HOME',to:'VU',direct:true}).status,'private')});
+test('not-direct job journeys are private',()=>{assert.equal(TAX.eligibleTrip({from:'AIRPORT',to:'VU',direct:false}).status,'private')});
+test('ordinary meals remain private even if reviewed',()=>{const expense={kind:'expense',date:'2026-03-01',category:'ordinary-meal',amount:23,reviewed:true};assert.equal(TAX.eligibleExpense(expense).status,'private');assert.equal(TAX.calculateYear([expense],'2025-26').deductions,0)});
+test('reimbursed work expense is excluded',()=>{assert.equal(TAX.eligibleExpense({category:'ppe',amount:50,reimbursed:50,reviewed:true}).status,'private')});
+test('88c and 91c rates',()=>{const trip=(date)=>({kind:'trip',date,from:'AIRPORT',to:'VU',direct:true,km:100,vehicle:'Car A',id:date,reviewed:true});assert.equal(TAX.calculateYear([trip('2026-05-01')],'2025-26').carDeduction,88);assert.equal(TAX.calculateYear([trip('2026-08-01')],'2026-27').carDeduction,91)});
+test('5000 km cap separately per car',()=>{const trips=[{kind:'trip',id:'a',date:'2026-01-03',vehicle:'A',reviewed:true,from:'VU',to:'AIRPORT',direct:true,km:3800},{kind:'trip',id:'b',date:'2026-02-03',vehicle:'A',reviewed:true,from:'VU',to:'AIRPORT',direct:true,km:2400},{kind:'trip',id:'c',date:'2026-03-03',vehicle:'B',reviewed:true,from:'VU',to:'AIRPORT',direct:true,km:100}];const totals=TAX.calculateYear(trips,'2025-26');assert.equal(totals.km,5100);assert.equal(totals.carDeduction,4488);assert.equal(totals.remainingByVehicle.A,0);assert.equal(totals.remainingByVehicle.B,4900)});
+test('income is recorded separately from deduction and withholding',()=>{const x={kind:'income',date:'2026-06-08',amount:1000,withheld:180};const totals=TAX.calculateYear([x],'2025-26');assert.equal(totals.income,1000);assert.equal(totals.withheld,180);assert.equal(totals.deductions,0)});
+test('unreviewed work expenses remain out of candidate total',()=>{const x={kind:'expense',date:'2026-05-01',category:'ppe',amount:120,workPct:50,reviewed:false};assert.equal(TAX.calculateYear([x],'2025-26').otherDeduction,0);x.reviewed=true;assert.equal(TAX.calculateYear([x],'2025-26').otherDeduction,60)});
+test('assets >300 need manual approved depreciation amount',()=>{const x={kind:'expense',date:'2026-05-01',category:'tools',amount:720,approvedAmount:160,reviewed:true};assert.equal(TAX.calculateYear([x],'2025-26').otherDeduction,160);});
+
+test('fuel spend is budget only under cents/km even if marked reviewed',()=>{const x={kind:'expense',date:'2026-10-23',category:'fuel',amount:30,reviewed:true};assert.equal(TAX.eligibleExpense(x).status,'private');const totals=TAX.calculateYear([x],'2026-27');assert.equal(totals.personalSpend,30);assert.equal(totals.otherDeduction,0)});
+test('trip is not counted until manually verified',()=>{const x={kind:'trip',date:'2026-10-23',from:'AIRPORT',to:'ENGINEERING',direct:true,km:30,vehicle:'A',id:'manual-review'};assert.equal(TAX.calculateYear([x],'2026-27').carDeduction,0);x.reviewed=true;assert.equal(TAX.calculateYear([x],'2026-27').carDeduction,27.3)});
+
+
+test('residential address type blocks otherwise direct-looking trip even if manually reviewed',()=>{const x={kind:'trip',id:'residential',date:'2026-10-23',from:'AIRPORT',to:'ENGINEERING',fromType:'home',direct:true,reviewed:true,km:30};assert.equal(TAX.eligibleTrip(x).status,'private');assert.equal(TAX.calculateYear([x],'2026-27').carDeduction,0)});
+test('private home stop breaks a leg even with work endpoints',()=>{const x={kind:'trip',id:'stop',date:'2026-10-23',from:'AIRPORT',to:'VU',stoppedAtHome:true,direct:true,reviewed:true,km:41};assert.equal(TAX.eligibleTrip(x).status,'private');assert.equal(TAX.calculateYear([x],'2026-27').carDeduction,0)});
+test('unknown road distance remains zero without fabricated km',()=>{const x={kind:'trip',id:'unconfirmed',date:'2026-10-23',from:'AIRPORT',to:'VU',direct:true,reviewed:true,vehicle:'A'};assert.equal(TAX.calculateYear([x],'2026-27').carDeduction,0)});

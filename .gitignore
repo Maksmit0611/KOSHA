@@ -1,0 +1,17 @@
+node_modules/
+.env
+.env.*
+!.env.example
+PRIVATE_DATA/
+PRIVATE_*/
+private*/
+*.backup.json
+*master-ledger*.json
+*private*ledger*.json
+*tax*tracker*.xlsx
+*.pdf
+*.pem
+*.key
+.DS_Store
+__pycache__/
+playwright-report/
