@@ -28,14 +28,14 @@ Obsidian stores notes as local Markdown files. A public browser cannot safely re
 - Source-backed chat retrieves only from a small curated ATO/TPB knowledge set.
 - JSON backup includes role configuration; current-workspace CSV/XLSX/review exports stay separated.
 
-## Stage 2 - Obsidian knowledge publishing
+## Stage 2 - Obsidian knowledge publishing (implemented locally)
 
 1. Open `brain-vault/` as an Obsidian vault or copy it into an existing vault.
 2. Add one note per rule with source URL, effective date, tax years, audience, reviewer, review date and superseded status.
-3. Build a dependency-free publisher that accepts only notes marked `kosha_publish: true`.
-4. Reject notes containing likely TFNs, ABNs, addresses, customer names, bank details or unsupported sources.
-5. Generate a signed/versioned read-only knowledge index for the app.
-6. Add regression questions whose expected answer includes the correct source and uncertainty.
+3. Run `npm run knowledge:build`; the dependency-free publisher accepts only notes marked `kosha_publish: true`.
+4. The publisher rejects common sensitive-data patterns and unsupported source domains. Human review is still required because no automatic scanner can reliably identify every customer name or private fact.
+5. The generated read-only index includes a schema version and deterministic SHA-256 content hash.
+6. Regression tests require the correct official source and unsupported-question uncertainty.
 
 ## Stage 3 - ABN tools
 

@@ -1,6 +1,6 @@
-# KOSHA — Australian ATO & Finance Tracker (complete executable source v0.5)
+# KOSHA — Australian ATO & Finance Tracker (complete executable source v0.6)
 
-**This is the complete source code for the real tracker, NOT merely a Claude Project description.** It includes the frontend, calculation engine, review exports, Excel generator, user ledger import/export, authentication/cloud sync prototype, Supabase SQL policies, automated tests, 12 Claude subagents and four custom Claude skills.
+**This is the complete source code for the real tracker, NOT merely a project description.** It includes the frontend, calculation engine, review exports, Excel generator, user ledger import/export, authentication/cloud sync prototype, Supabase SQL policies, automated tests, reviewed Obsidian knowledge publishing, 12 specialist agents and four custom skills.
 
 ## Immediate quick-start: no paid accounts required
 
@@ -31,6 +31,8 @@ Open `http://localhost:8000`, then choose **Use local-only demo** if no Supabase
 | `scripts/export-xlsx.cjs` | **Real XLSX workbook exporter**, seven tabs, with zero npm dependencies; consumes any KOSHA master-ledger JSON |
 | `tests/*.test.cjs` | Pure Node tests covering ATO logic, candidate calculation, caps, FY dates, RLS-independent sync merge, review packet and WFH rules |
 | `rules/ATO_RULE_REGISTRY.json` | Date/version-stamped ATO references, rates and known unknowns |
+| `brain-vault/`, `scripts/publish-knowledge.cjs` | Reviewed Obsidian notes and a dependency-free, privacy-checking publisher |
+| `knowledge-index.js`, `knowledge-brain.js` | Generated source index and deterministic, citation-first retrieval |
 | `CLAUDE.md`, `.claude/agents/*`, `.claude/skills/*` | Claude developer handoff + domain specialists |
 
 ## The single-ledger contract
@@ -59,7 +61,7 @@ This outputs Dashboard, Journeys, Expenses, Income, WorkingFromHome, ReviewQueue
 
 ## What is real vs not yet built
 
-**Implemented and locally unit-tested:** browser UI + data entry and editing, separate TFN/ABN workspaces, editable roles, review-first voice drafts, source-backed tax chat, Obsidian starter vault, JSON/CSV exports/import, pure ATO candidate calculations, reviewed/unreviewed separation, FY separation, per-car km cap, $30 fuel no double count, WFH fixed-rate 2025–26, downloadable ATO review packet, standard `.xlsx` export, Supabase integration code, basic owner RLS schema.
+**Implemented and locally unit-tested:** browser UI + data entry and editing, separate TFN/ABN workspaces, editable roles, review-first voice drafts, source-backed tax chat, reviewed Obsidian-to-app knowledge publishing, JSON/CSV exports/import, pure ATO candidate calculations, reviewed/unreviewed separation, FY separation, per-car km cap, $30 fuel no double count, WFH fixed-rate 2025–26, downloadable ATO review packet, standard `.xlsx` export, Supabase integration code, basic owner RLS schema.
 
 **NOT verified / NOT implemented:** real user Supabase account, cloud project setup, cloud-synchronised roles, live microphone recognition, live route API or verified driving distances, complete Australian tax rules across every occupation and year, receipt OCR, secure receipt storage, bank integration, complete ABN bookkeeping compliance, actual income-tax payable/refund calculation, ATO lodgment, licensed tax agent services, robust conflict resolution, proper production audit logs, permissioned ChatGPT write-back, Obsidian auto-publishing or a local LLM. The current tax brain is deterministic source retrieval; do not claim that an LLM or registered tax agent is connected.
 
@@ -80,6 +82,7 @@ node --check tax-rules.js
 node --check ato-report.js
 node --check cloud-sync.js
 npm test
+npm run knowledge:build
 ```
 
 See `docs/IMPLEMENTATION_STATUS.md` and `docs/CLAUDE_DEVELOPMENT_BACKLOG.md` for honest next steps.

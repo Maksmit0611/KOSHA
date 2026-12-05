@@ -14,5 +14,13 @@ Every rule note must include:
 - reviewer and review date
 - superseded status
 
-Only notes explicitly approved for publishing should later enter the KOSHA app knowledge index.
+Only notes explicitly approved for publishing enter the KOSHA app knowledge index.
+
+Build the index from the repository root:
+
+```bash
+npm run knowledge:build
+```
+
+The publisher accepts only `kosha_publish: true` notes, approved government source domains, required review metadata and supported TFN/ABN audiences. It rejects common patterns for TFNs, ABNs, email addresses, bank details and street addresses. Commit both the reviewed notes and generated `knowledge-index.js`; CI fails if the generated index is stale.
 

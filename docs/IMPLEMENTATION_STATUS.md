@@ -1,4 +1,4 @@
-# KOSHA — implementation status as of 2026-11-02
+# KOSHA — implementation status as of 2026-12-05
 
 ## Implemented in source
 - Static responsive dashboard, CSS dimensional graphics and motion-reduction media query.
@@ -10,19 +10,20 @@
 - Editable TFN/ABN roles, including deletion protection for roles referenced by ledger records.
 - Free source-backed tax chat over curated ATO/TPB notes; unsupported questions are escalated instead of guessed.
 - Browser voice entry for unreviewed transaction drafts; speech never auto-saves or auto-approves a claim.
-- Obsidian-compatible starter knowledge vault and staged specialist-agent roadmap.
+- Obsidian-compatible reviewed knowledge vault, privacy-checking publisher and deterministic generated index used by the live chat.
+- Free public-repository CI and a GitHub Pages workflow that stages only the synthetic demo files. Pages remains unverified until repository settings and the workflow run succeed.
 - Accessibility correction pass: 12px minimum visible UI text, zero destructive tracking, calmer neutral shadows, padded bordered summaries, and no height animation on data bars.
 - Private legacy ledger is kept out of the deployable source.
 
 ## Verified locally
-- Node unit test suite: 45 tests passed, 0 failed at this status update.
+- Node unit test suite: 48 tests passed, 0 failed at this status update.
 - Syntax checks of core JS modules.
 - The generated `.xlsx` was structurally inspected and contains 7 worksheets, private ledger 7 records, Dashboard all-distance 82 km, reference $74.62, fuel $30, and candidate car deductions $0.
 
 ## Unverified / not built
-- A local browser smoke test verified TFN/ABN switching, adding an ABN role, opening the entry form and receiving a source-backed GST answer. Full automated browser E2E remains unbuilt.
+- A local browser smoke test verified TFN/ABN switching, adding an ABN role, separate car-method content, opening the entry form and receiving a source-backed GST answer. Full automated browser E2E remains unbuilt.
 - No real connected Supabase instance tested, no second-user live RLS test, no production audit/revision conflict handling, no validated payment or banking integrations.
-- No automatic route distance lookup, evidence vault, local-model/Obsidian publishing integration, actual ATO tax lodgment or regulatory review.
+- No automatic route distance lookup, evidence vault, local model, actual ATO tax lodgment or regulatory review.
 - Browser microphone permission and live speech recognition were not exercised in the automated suite.
 - Roles are local workspace settings and are not yet synchronised through Supabase.
 - Native WFH 2026–27 rate unknown pending current official confirmation.

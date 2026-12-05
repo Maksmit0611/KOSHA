@@ -1,0 +1,56 @@
+name: Verify KOSHA and deploy synthetic demo
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 20
+      - name: Verify generated knowledge index
+        run: |
+          npm run knowledge:build
+          git diff --exit-code -- knowledge-index.js
+      - name: Run automated tests
+        run: npm test
+      - name: Check browser scripts
+        run: node --check app.js && node --check ato-report.js && node --check cloud-sync.js && node --check cloud-sync-core.js && node --check knowledge-brain.js && node --check ledger-xlsx.js && node --check motion.js && node --check tax-rules.js && node --check voice-entry.js && node --check workspace-profile.js
+
+  deploy-demo:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: verify
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 20
+      - run: npm run knowledge:build
+      - name: Stage synthetic-only website
+        run: |
+          mkdir site
+          cp demo-index.html site/index.html
+          cp styles.css app.js ato-report.js kosha-seed.js workspace-profile.js voice-entry.js knowledge-index.js knowledge-brain.js ledger-xlsx.js motion.js tax-rules.js site/
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: site
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
