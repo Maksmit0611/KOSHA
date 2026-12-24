@@ -7,10 +7,12 @@
   'use strict';
 
   const MODES = Object.freeze(['tfn', 'abn']);
+  // Generic placeholders: real employer names belong in the user's saved roles, never in source.
+  // IDs stay fixed because existing records and TaxRules.WORKPLACES refer to them.
   const DEFAULT_ROLES = Object.freeze([
-    Object.freeze({id:'AIRPORT',name:'Melbourne Airport',title:'Customer service',taxMode:'tfn'}),
-    Object.freeze({id:'VU',name:'Victoria University',title:'Peer Career Advisor',taxMode:'tfn'}),
-    Object.freeze({id:'ENGINEERING',name:'Civil / Precast Engineering',title:'Quality Engineer',taxMode:'tfn'})
+    Object.freeze({id:'AIRPORT',name:'Employer A',title:'Casual role',taxMode:'tfn'}),
+    Object.freeze({id:'VU',name:'Employer B',title:'Part-time role',taxMode:'tfn'}),
+    Object.freeze({id:'ENGINEERING',name:'Employer C',title:'Site role',taxMode:'tfn'})
   ]);
 
   const clean = (value, max) => String(value || '').trim().slice(0, max);

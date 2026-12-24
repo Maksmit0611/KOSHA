@@ -45,6 +45,18 @@
 - Chromium browser tests for synthetic persistence and refusal to store receipt bytes in local-only mode.
 - Accessibility correction pass: 12px minimum visible UI text, zero destructive tracking, calmer neutral shadows, padded bordered summaries, and no height animation on data bars.
 - Private legacy ledger is kept out of the deployable source.
+- Developer documentation: `docs/HOW_IT_WORKS.md` (architecture, record flow, engine rules,
+  UI/UX tour, design system, testing) with nine screenshots in `docs/images/`, captured
+  2026-12-24 from `demo-index.html` with the synthetic seed in a fresh Chromium profile.
+  Workplace names in the images are generic labels; the capture script is not in the repo.
+- Source carries no real employer names (2026-12-24): `DEFAULT_ROLES` in
+  `workspace-profile.js`, the demo seed text and the trip-purpose placeholder in both pages use
+  Employer A/B/C. Role IDs `AIRPORT`, `VU` and `ENGINEERING` are unchanged because saved records
+  and `TaxRules.WORKPLACES` refer to them; renaming them needs a record migration. A browser
+  that already saved a workspace keeps its saved role names. Verified in a fresh Chromium
+  profile: generic roles and trip text, same trip statuses, no page errors.
+  `.claude/agents/income-payg-reconciler.md` now refers to the user's configured employer
+  roles instead of naming employers.
 
 ## Verified locally
 - Node unit test suite: 79 tests passed, 0 failed at this status update — 16 s 25-130 tests and

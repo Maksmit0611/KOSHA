@@ -8,7 +8,8 @@ A minimal KOSHA ledger document is `{"schemaVersion":3,"records":[...]}`. The ca
 - `date`: real date as `YYYY-MM-DD`, `""` when unknown. Unknown dates must remain unknown.
 - `provisionalTaxYear`: `2026-27`, **only** when actual date missing, not a fabricated event date.
 - `revision`: integer used by prototype last-writer-wins synchronisation.
-- `employer`: `AIRPORT`, `VU`, `ENGINEERING`, `OTHER` or future workplace ID.
+- `taxMode`: `tfn | abn`. Selects the workspace; records never mix between them. ABN income is marked `businessIncome` before the s 25-130 engine reads it.
+- `employer`: a role ID from the editable workspace roles (`workspace-profile.js`), or `OTHER`. A role used by any record cannot be deleted.
 - `evidence`: safe reference to external, securely stored source; do not put identity credentials or full receipts in this text field.
 - `reviewed`: user/accountant eligibility review state, NOT ATO acceptance.
 
@@ -17,6 +18,14 @@ A minimal KOSHA ledger document is `{"schemaVersion":3,"records":[...]}`. The ca
 
 ## Expense
 `category`, `description`, `amount` (AUD), `reimbursed`, `workPct` 0–100, `approvedAmount` if special cases, `reviewed`. `fuel` and `ordinary-meal` counted as budget spending only under our default method. Employee reimbursements reduce or eliminate entitlement. Equipment costing over $300 generally needs depreciation review.
+
+Categories (keys in `app.js` `LABELS`):
+- Work: `ppe`, `uniform`, `tools`, `professional-membership`, `self-education`, `parking-tolls`, `phone-internet`, `rideshare-taxi`, `public-transport`, `overtime-meal`, `overnight-meal`, `other`.
+- Budget only: `fuel`, `ordinary-meal`.
+- Car running costs (`TaxRules.CAR_COST_CATEGORIES`): `car-servicing`, `car-repair`, `car-tyres`, `car-rego`, `car-insurance`, `car-other`. Never a deduction under cents/km; shown under the logbook method at the entered work-use %.
+- s 25-130(3) carve-outs: `income-protection`, `personal-sickness-insurance`, `accident-insurance` (plus `professional-membership`). Classified `review`; they stack on top of the standard deduction cap.
+
+From 2026-27, `substantiation()` flags a reviewed, non-private expense whose `evidence` text is empty. The flag never changes the deduction total. An uploaded receipt does not yet set `evidence`.
 
 ## Income
 `amount` gross AUD, `withheld` PAYG amount, `description`. Reconcile against ATO income statements and payslips. Do not mistake tax withheld for a refund estimate.
