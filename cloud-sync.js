@@ -8,6 +8,7 @@
   const sdk=window.supabase;
   const bridge=window.KoshaSyncBridge;
   const core=window.KoshaSyncCore;
+  const receipts=window.KoshaReceiptStorage;
   let client=null,user=null,busy=false,dirty=false,lastUserId=null,syncTimer=null;
   const esc=s=>String(s||'').replace(/[&<>'"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;',"'":'&#39;','"':'&quot;'}[c]));
   function alertMessage(m){const x=document.getElementById('cloud-status');if(x)x.textContent=String(m||'').slice(0,280);}
@@ -41,7 +42,10 @@
     el.innerHTML='<aside class="kosha-cloud-toolbar"><span id="cloud-status">Connected · synchronising…</span><button id="cloud-sync-now">Sync now</button><button class="secondary" id="cloud-logout">Sign out</button></aside>';
     document.documentElement.classList.remove('kosha-cloud-locked');
     document.getElementById('cloud-sync-now').onclick=()=>doSync();
-    document.getElementById('cloud-logout').onclick=async()=>{if(confirm('Sign out and clear this browser’s financial cache?')){const {error}=await client.auth.signOut();if(error)alertMessage(error.message);}};
+    document.getElementById('cloud-logout').onclick=async()=>{if(confirm('Sign out and clear this browser’s financial cache?')){
+      if(!await doSync()){alertMessage('Sign-out stopped because sync failed. Export a backup, then try again.');return;}
+      bridge.clearAccount();const {error}=await client.auth.signOut();if(error)alertMessage(error.message);
+    }};
   }
   function localRows(){
     return [...bridge.getRecords().map(x=>({record_id:String(x.id),record:x,revision:Number(x.revision||0),is_deleted:false})),
@@ -53,9 +57,10 @@
     bridge.setSnapshot(records,deletions);
   }
   async function doSync(){
-    if(!user)return;
-    if(busy){dirty=true;return;}
+    if(!user)return false;
+    if(busy){dirty=true;return false;}
     busy=true;
+    let succeeded=true;
     try{
       do{
         dirty=false;alertMessage('Synchronising securely…');
@@ -74,20 +79,30 @@
         acceptMerged(merged);
         alertMessage(`Cloud saved · ${merged.filter(x=>!x.is_deleted).length} records`);
       }while(dirty);
-    }catch(e){alertMessage(`Sync failed: ${String(e.message||e).slice(0,180)} · export backup; keep device data.`)}
+    }catch(e){succeeded=false;alertMessage(`Sync failed: ${String(e.message||e).slice(0,180)} · export backup; keep device data.`)}
     finally{busy=false;}
+    return succeeded;
+  }
+  async function uploadReceipt(recordId,file){
+    if(!user||!client)throw Error('Sign in to KOSHA Cloud before uploading a receipt.');
+    if(!receipts)throw Error('Receipt storage module is unavailable.');
+    receipts.validate(file);
+    if(!await doSync())throw Error('Ledger sync failed; receipt was not uploaded.');
+    const {data,error}=await client.from('kosha_records').select('record_id').eq('user_id',user.id).eq('record_id',recordId).maybeSingle();
+    if(error)throw error;
+    if(!data)throw Error('The ledger record has not synced yet. Retry the receipt from Edit.');
+    return receipts.upload(client,recordId,file);
   }
   async function sessionChanged(session,event){
     const next=session?.user?.id||null;
     if(!next){
-      // Previously called bridge.clearAccount() on every SIGNED_OUT, which silently
-      // wiped the local cache on token expiry or revocation. Keep the cache; the user
-      // can erase it explicitly via the sidebar.
+      if(lastUserId)bridge.clearAccount();
       user=null;lastUserId=null;loginUI();return;
     }
     if(lastUserId===next)return;
     lastUserId=next;user=session.user;
-    bridge.setAccount(next);toolbar();await doSync();
+    if(bridge.setAccount(next)===false){user=null;lastUserId=null;await client.auth.signOut();loginUI('Cloud sign-in cancelled. Local records were kept on this device.');return;}
+    toolbar();await doSync();
   }
   function init(){
     loginUI();
@@ -102,5 +117,6 @@
     window.addEventListener('online',()=>{if(user)doSync();});
     window.addEventListener('pagehide',()=>{clearTimeout(syncTimer);});
   }
+  window.KoshaReceiptCloud=Object.freeze({isReady:()=>!!(user&&client&&receipts),upload:uploadReceipt});
   init();
 })();

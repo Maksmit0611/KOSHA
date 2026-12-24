@@ -1,6 +1,6 @@
 # KOSHA canonical ledger schema
 
-A minimal KOSHA ledger document is `{"schemaVersion":2,"records":[...]}`. The canonical source is the record collection (cloud table in production), **not** Excel, Markdown, an LLM's memory or Obsidian.
+A minimal KOSHA ledger document is `{"schemaVersion":3,"records":[...]}`. The canonical source is the record collection (cloud table in production), **not** Excel, Markdown, an LLM's memory or Obsidian.
 
 ## Universal fields
 - `id`: durable UUID or imported identifier. Never change an ID when editing.
@@ -26,6 +26,9 @@ A minimal KOSHA ledger document is `{"schemaVersion":2,"records":[...]}`. The ca
 
 ## Deletions and revisions
 The current browser sync uses tombstones (`record_id, revision, is_deleted`). This is a **prototype last-writer-wins** approach; data collisions and time skew need secure server-revision handling before public use. The current `kosha_records` stores plaintext JSON under RLS; migrate to a structured schema and audited history for launch.
+
+## Private receipt images
+Receipt bytes never enter the ledger, localStorage, JSON/CSV/XLSX exports or public site. `kosha_receipts` stores owner ID, ledger record ID, generated object path, MIME type, byte size and SHA-256. The browser accepts JPEG/PNG up to 5 MB, re-encodes it to remove embedded metadata, inserts metadata for an active owner record, then uploads to the private `kosha-receipts` bucket with `upsert:false`. PDFs, SVG, permanent public URLs and OCR are deliberately excluded. Production still needs malware scanning, retention, authenticated preview/delete and orphan cleanup.
 
 ## Import/export contract
 - Browser import accepts a list `[]` or `{"records":[]}`; merges by `id`, imported newer `revision` wins.

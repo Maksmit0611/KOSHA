@@ -1,6 +1,6 @@
 # KOSHA free-stack and gap audit
 
-Status date: 2026-12-05. Audited commit before this work: `38093f3`.
+Status date: 2026-12-07. Audited commit before this work: `38093f3`.
 
 ## Cross-check against prior promises
 
@@ -15,9 +15,9 @@ Status date: 2026-12-05. Audited commit before this work: `38093f3`.
 | Tax chat | Verified locally for curated retrieval | Unsupported questions return no answer; GST question shows official source | Deterministic local search | Broader reviewed knowledge packs |
 | Obsidian brain | Implemented locally | Seven reviewed notes publish to a deterministic index; privacy/source rejection tests | Obsidian Markdown + Node built-ins | Human source-review process and more occupation packs |
 | Supabase authentication and sync | Implemented but unverified | Client, merge tests, SQL and RLS policies exist | Supabase free tier if limits remain suitable | Live project, two-account isolation, backups, conflict handling and security review |
-| Public synthetic demo | Configured, not yet verified | GitHub Pages workflow stages only demo assets | Public-repository GitHub Actions and Pages | Enable Pages with GitHub Actions and verify deployed URL |
+| Public synthetic demo | Verified | GitHub Pages run succeeded; public HTML contains synthetic seed and excludes cloud/private markers | Public-repository GitHub Actions and Pages | Keep it synthetic-only; not commercial financial hosting |
 | Route distance | Missing | No provider or evidence record | Manual odometer/verified map entry remains free | Choose a lawful free provider or keep manual evidence |
-| Receipt storage/OCR | Missing | No attachment model or secure file store | Local evidence references only | Threat model, encrypted storage, malware controls and retention policy |
+| Receipt upload | Implemented locally, cloud-unverified | Image re-encoding, hash, metadata-first private upload and RLS migration; unit/browser tests | Browser APIs + Supabase Storage free tier if suitable | Live RLS test, preview/delete, malware controls, retention and backup |
 | Local AI model | Optional and not installed | Deterministic retrieval works without a model | Ollama if supported by owner hardware | Consent rules, adapter, evaluation and hardware test |
 | ATO lodgment or registered advice | Intentionally absent | Product and UI disclaimers | None | Registered human oversight and regulatory/legal work |
 
