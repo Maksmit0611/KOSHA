@@ -4,6 +4,7 @@ on:
   push:
     branches: [main]
   pull_request:
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -16,14 +17,19 @@ jobs:
       - uses: actions/setup-node@v6
         with:
           node-version: 20
+      - run: npm ci
       - name: Verify generated knowledge index
         run: |
           npm run knowledge:build
           git diff --exit-code -- knowledge-index.js
       - name: Run automated tests
         run: npm test
+      - name: Run synthetic browser tests
+        run: |
+          npx playwright install --with-deps chromium
+          npm run test:e2e:local
       - name: Check browser scripts
-        run: node --check app.js && node --check ato-report.js && node --check cloud-sync.js && node --check cloud-sync-core.js && node --check knowledge-brain.js && node --check ledger-xlsx.js && node --check motion.js && node --check tax-rules.js && node --check voice-entry.js && node --check workspace-profile.js
+        run: node --check app.js && node --check ato-report.js && node --check cloud-sync.js && node --check cloud-sync-core.js && node --check knowledge-brain.js && node --check ledger-xlsx.js && node --check motion.js && node --check receipt-storage.js && node --check tax-rules.js && node --check voice-entry.js && node --check workspace-profile.js
 
   deploy-demo:
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
@@ -46,7 +52,7 @@ jobs:
         run: |
           mkdir site
           cp demo-index.html site/index.html
-          cp styles.css app.js ato-report.js kosha-seed.js workspace-profile.js voice-entry.js knowledge-index.js knowledge-brain.js ledger-xlsx.js motion.js tax-rules.js site/
+          cp styles.css app.js ato-report.js kosha-seed.js workspace-profile.js voice-entry.js knowledge-index.js knowledge-brain.js receipt-storage.js ledger-xlsx.js motion.js tax-rules.js site/
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v4
         with:
@@ -54,3 +60,31 @@ jobs:
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v4
+
+  cloud-e2e:
+    if: github.event_name != 'pull_request'
+    needs: verify
+    runs-on: ubuntu-latest
+    env:
+      KOSHA_E2E_SUPABASE_URL: ${{ secrets.KOSHA_E2E_SUPABASE_URL }}
+      KOSHA_E2E_SUPABASE_PUBLISHABLE_KEY: ${{ secrets.KOSHA_E2E_SUPABASE_PUBLISHABLE_KEY }}
+      KOSHA_E2E_USER_A_EMAIL: ${{ secrets.KOSHA_E2E_USER_A_EMAIL }}
+      KOSHA_E2E_USER_A_PASSWORD: ${{ secrets.KOSHA_E2E_USER_A_PASSWORD }}
+      KOSHA_E2E_USER_B_EMAIL: ${{ secrets.KOSHA_E2E_USER_B_EMAIL }}
+      KOSHA_E2E_USER_B_PASSWORD: ${{ secrets.KOSHA_E2E_USER_B_PASSWORD }}
+    steps:
+      - name: Check synthetic cloud test configuration
+        id: cloud-config
+        run: node -e "const fs=require('fs'),n=['KOSHA_E2E_SUPABASE_URL','KOSHA_E2E_SUPABASE_PUBLISHABLE_KEY','KOSHA_E2E_USER_A_EMAIL','KOSHA_E2E_USER_A_PASSWORD','KOSHA_E2E_USER_B_EMAIL','KOSHA_E2E_USER_B_PASSWORD'],c=n.filter(x=>process.env[x]).length;if(c>0&&c<n.length)throw Error('Cloud E2E secrets are incomplete');fs.appendFileSync(process.env.GITHUB_OUTPUT,'configured='+(c===n.length)+'\n')"
+      - if: steps.cloud-config.outputs.configured == 'true'
+        uses: actions/checkout@v6
+      - if: steps.cloud-config.outputs.configured == 'true'
+        uses: actions/setup-node@v6
+        with:
+          node-version: 20
+      - if: steps.cloud-config.outputs.configured == 'true'
+        run: npm ci
+      - if: steps.cloud-config.outputs.configured == 'true'
+        run: npx playwright install --with-deps chromium
+      - if: steps.cloud-config.outputs.configured == 'true'
+        run: npm run test:e2e:cloud

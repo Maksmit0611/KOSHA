@@ -8,7 +8,7 @@ The source package contains **NO personal travel seeds**. Never publish `ledger-
 ## 1. Create Supabase database ($0)
 1. Go to https://supabase.com/dashboard and sign up.
 2. New project → name `kosha-dev` → choose **Free** and nearest available region. Save your database password in a secure password manager, not in code.
-3. SQL Editor → New query → paste `sql/01_kosha_records.sql` → Run.
+3. SQL Editor → run `sql/01_kosha_records.sql`, then `sql/02_kosha_receipts.sql`. The second migration creates a private image-only receipt bucket and owner-only metadata policies.
 4. Authentication → Providers → Email: enable email/password and email confirmations. Authentication → URL Configuration: add your final Cloudflare Pages URL as **Site URL** and redirect URL. During local testing, add `http://localhost:8000` as a redirect URL.
 5. Project Connect or Project Settings → API Keys: copy **Project URL** and **publishable key** (`sb_publishable_...`). Never copy a secret key into frontend or GitHub.
 
@@ -25,12 +25,10 @@ Add a **fake** test entry. Reload the page and press **Sync now**. Open the same
 2. Whether the repository is public or private, never upload a personal ledger, receipts, spreadsheets, TFNs, ABNs, addresses, API secret keys or private finance data.
 3. Keep production credentials out of the repository; browser configuration may contain only a Supabase publishable key.
 
-## 5. Deploy on Cloudflare Pages Free
-1. https://dash.cloudflare.com → Workers & Pages → Create application → Pages → Connect to Git → your KOSHA GitHub repository.
-2. Choose **Framework preset: None**; output directory should be the repository root (`.`). No build command required for this static app.
-3. Deploy and copy the `https://<name>.pages.dev` website URL.
-4. In Supabase Authentication → URL Configuration, set that production URL and add the same URL as an allowed redirect URL.
-5. Open the public URL, sign in and run the two-account isolation test.
+## 5. Public synthetic demo
+GitHub Pages is enabled through `.github/workflows/kosha.yml` at `https://maksmit0611.github.io/KOSHA/`. The workflow copies only synthetic demo assets; it deliberately excludes `cloud-config.js`, cloud sync and private data. Do not turn this Pages site into the authenticated financial product.
+
+For an authenticated test deployment, use a separate static host/project, set its URL in Supabase Authentication redirects, and run the two-user test with fabricated accounts only.
 
 ## 6. Transfer only YOUR previous data
 Your prior backup contains 7 records: 6 *estimated* journeys totalling 82 km and one $30 fuel purchase. It is intentionally **not embedded in this public-facing code**.
@@ -40,7 +38,9 @@ Your prior backup contains 7 records: 6 *estimated* journeys totalling 82 km and
 - Do not paste financial records into GitHub Issues, code, pull requests, browser developer consoles or public prompts.
 
 ## 7. Verify after every change
-- `node --test tests/*.test.cjs`
+- `npm test`
+- `npm run test:e2e:local`
+- `npm run test:e2e:cloud` with all six `KOSHA_E2E_*` variables from `.env.example` and two pre-confirmed synthetic users
 - Verify add → cross-device pull, edit/import, delete → tombstone propagation, sign-out clears cache, separate accounts cannot see each other, offline -> reconnection sync.
 - Export encrypted, securely stored backups periodically; Supabase Free does not provide managed daily backups.
 
@@ -49,7 +49,7 @@ Your prior backup contains 7 records: 6 *estimated* journeys totalling 82 km and
 - Financial data is stored in plaintext JSON within the user's RLS-protected database row, not end-to-end encrypted. RLS is necessary, not sufficient for a public financial product.
 - The current browser data cache is not hardware-encrypted. Do not use on shared computers and sign out after use.
 - Email sender rates, password recovery, abuse protection, privacy documents, and incident response need production work.
-- No actual receipt file uploads or OCR integration are included.
+- Private JPEG/PNG upload code and SQL are included, but remain disabled until both migrations are applied. OCR, malware scanning, authenticated preview/delete, retention and orphan cleanup are not included.
 - A chat message cannot independently update a separate cloud database unless an authenticated connector/API grants access. Until then, import/export is necessary for chat-supplied updates.
 - Running at $0 depends on free-tier allowances and service terms. Free project may pause after a week of inactivity; Supabase Free does not include managed daily backups.
 

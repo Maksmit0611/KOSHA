@@ -79,3 +79,37 @@ test('validateImport accepts TFN/ABN scope and rejects unknown modes', () => {
   assert.equal(out[0].taxMode, 'abn');
   assert.throws(() => api.validateImport([{ id: 'bad-mode', kind: 'income', taxMode: 'company', date: '2026-08-11', amount: 500 }]), /taxMode/);
 });
+
+test('cloud accounts load separate role workspaces and clear rendered ledger state on sign-out', () => {
+  const dir = path.join(__dirname, '..');
+  const src = fs.readFileSync(path.join(dir, 'app.js'), 'utf8');
+  const PROFILE = require(path.join(dir, 'workspace-profile.js'));
+  const store = new Map();
+  const localStorage = {getItem:k=>store.get(k)??null,setItem:(k,v)=>store.set(k,String(v)),removeItem:k=>store.delete(k)};
+  const KEY='kosha-mvp-records-v1',WORKSPACE_KEY='kosha-workspace-v1',REMOTE_DEL_KEY=KEY+'-remote-deletions';
+  store.set(`${WORKSPACE_KEY}:user-a`,JSON.stringify({mode:'abn',roles:[{id:'A_ROLE',name:'Account A role',taxMode:'abn'}]}));
+  store.set(`${WORKSPACE_KEY}:user-b`,JSON.stringify({mode:'tfn',roles:[{id:'B_ROLE',name:'Account B role',taxMode:'tfn'}]}));
+  const body=[extract(src,'loadWorkspace'),extract(src,'setAccount'),extract(src,'clearAccount')].join('\n');
+  const state=new Function('PROFILE','KEY','WORKSPACE_KEY','REMOTE_DEL_KEY','localStorage','confirm',
+    `let workspaceKey=WORKSPACE_KEY,workspace=PROFILE.normalize(),taxMode=workspace.mode,entries=[];const populateRoleChoices=()=>{},render=()=>{};${body};return {setAccount,clearAccount,get:()=>({workspace,taxMode,entries})};`
+  )(PROFILE,KEY,WORKSPACE_KEY,REMOTE_DEL_KEY,localStorage,()=>true);
+  state.setAccount('user-a');assert.equal(state.get().workspace.roles[0].name,'Account A role');
+  state.setAccount('user-b');assert.equal(state.get().workspace.roles[0].name,'Account B role');
+  state.clearAccount();assert.equal(state.get().entries.length,0);assert.equal(store.has(KEY+'-cloud-owner'),false);
+
+  const refused=new Function('PROFILE','KEY','WORKSPACE_KEY','REMOTE_DEL_KEY','localStorage','confirm',
+    `let workspaceKey=WORKSPACE_KEY,workspace=PROFILE.normalize(),taxMode=workspace.mode,entries=[{id:'local-only'}];const populateRoleChoices=()=>{},render=()=>{};${body};return {setAccount,get:()=>({entries})};`
+  )(PROFILE,KEY,WORKSPACE_KEY,REMOTE_DEL_KEY,localStorage,()=>false);
+  assert.equal(refused.setAccount('user-c'),false);assert.equal(refused.get().entries.length,1);
+});
+
+test('deletion tombstones advance beyond an imported future revision', () => {
+  const src=fs.readFileSync(path.join(__dirname,'..','app.js'),'utf8');
+  const store=new Map(),KEY='kosha-mvp-records-v1',REMOTE_DEL_KEY=KEY+'-remote-deletions';
+  const localStorage={getItem:k=>store.get(k)??null,setItem:(k,v)=>store.set(k,String(v))};
+  const entries=[{id:'future',revision:9000000000000000}];
+  const body=[extract(src,'readDeletions'),extract(src,'nextRevision'),extract(src,'markDeleted')].join('\n');
+  const api=new Function('localStorage','REMOTE_DEL_KEY','entries',`${body};return {markDeleted,readDeletions};`)(localStorage,REMOTE_DEL_KEY,entries);
+  api.markDeleted('future');
+  assert.equal(api.readDeletions()[0].revision,9000000000000001);
+});

@@ -13,21 +13,23 @@
     'fuel':'Fuel / petrol (budget, not extra cents/km deduction)','ordinary-meal':'Ordinary meal / lunch','overtime-meal':'Overtime meal','overnight-meal':'Overnight work-travel meal',
     'ppe':'Protective equipment / PPE','uniform':'Qualifying uniform / laundry','tools':'Tools and equipment',
     'professional-membership':'Professional membership','self-education':'Self-education',
+    'income-protection':'Income protection premium','personal-sickness-insurance':'Personal sickness insurance premium','accident-insurance':'Accident insurance premium',
     'parking-tolls':'Work-related parking / tolls','phone-internet':'Phone / internet','other':'Other work expense',
     'car-servicing':'Car servicing','car-repair':'Car repair','car-tyres':'Car tyres','car-rego':'Car registration','car-insurance':'Car insurance','car-other':'Other car running cost',
     'rideshare-taxi':'Taxi / rideshare','public-transport':'Public transport'
   };
   const $=(id)=>document.getElementById(id);
+  const validKinds=new Set(['trip','expense','income','wfh']);
+  let workspaceKey=WORKSPACE_KEY;
   let workspace=loadWorkspace(), taxMode=workspace.mode;
   let entries=mergeSeed(load()), year='2026-27', view='overview', entryKind='trip';
   const cur = new Intl.NumberFormat('en-AU',{style:'currency',currency:'AUD'});
   const dollars=x=>cur.format(Math.max(0,Number(x)||0));
   const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const fmtDate=iso=>typeof iso==='string' && /^\d{4}-\d{2}-\d{2}$/.test(iso)?new Date(`${iso}T00:00:00`).toLocaleDateString('en-AU',{day:'2-digit',month:'short',year:'numeric'}):'Date TBC';
-  const validKinds=new Set(['trip','expense','income','wfh']);
   let editingId=null;
-  function loadWorkspace(){try{return PROFILE.normalize(JSON.parse(localStorage.getItem(WORKSPACE_KEY)||'null'))}catch{return PROFILE.normalize()}}
-  function saveWorkspace(){workspace=PROFILE.normalize({...workspace,mode:taxMode});localStorage.setItem(WORKSPACE_KEY,JSON.stringify(workspace))}
+  function loadWorkspace(){try{return PROFILE.normalize(JSON.parse(localStorage.getItem(workspaceKey)||'null'))}catch{return PROFILE.normalize()}}
+  function saveWorkspace(){workspace=PROFILE.normalize({...workspace,mode:taxMode});localStorage.setItem(workspaceKey,JSON.stringify(workspace))}
   function roleName(id){return PROFILE.nameFor(workspace,id)||String(id||'Other')}
   function modeOf(record){return record&&record.taxMode==='abn'?'abn':'tfn'}
   function modeEntries(){return entries.filter(x=>modeOf(x)===taxMode)}
@@ -130,9 +132,33 @@
       ?[['Business income',dollars(stats.income),'Recorded ABN activity','▥'],['Tax withheld',dollars(stats.withheld),'Only where entered','◈'],['Candidate travel',dollars(stats.carDeduction),`${stats.km.toLocaleString('en-AU')} reviewed kilometres`,'↗'],['Business spending',dollars(stats.personalSpend),'Cash outflow, not automatic deduction','◫']]
       :[['Gross income',dollars(stats.income),'Across recorded employers','▥'],['Tax withheld',dollars(stats.withheld),'From entered payslips','◈'],['Claimable travel',dollars(stats.carDeduction),`${stats.km.toLocaleString('en-AU')} capped kilometres`,'↗'],['Personal expenses',dollars(stats.personalSpend),'Budget only, not automatically tax','◫']];
     $('kpiCards').innerHTML=data.map(([name,value,desc,icon])=>`<article class="kpi"><span class="kpi-label">${name}</span><span class="kpi-icon">${icon}</span><div class="kpi-value">${esc(value)}</div><div class="kpi-description">${esc(desc)}</div></article>`).join('');
+    drawStandardDeduction();
     $('chartYear').textContent=`FY ${year}`;monthlyGraph();
     const recent=fiscalEntries().sort((a,b)=>b.date.localeCompare(a.date)).slice(0,5);
     $('recentRows').innerHTML=recent.length?recent.map(rowHTML).join(''):emptyRow();drawRoles();
+  }
+  // ITAA 1997 s 25-130 shown BESIDE the itemised total, never folded into it: the user has to
+  // see which basis wins and that the s 25-130(3) carve-outs are the only amounts that stack.
+  function drawStandardDeduction(){
+    // s 25-130(4) labour income excludes ABN business income, and the ABN workspace holds
+    // business records only, so flag them before the engine counts them as labour income.
+    const source=taxMode==='abn'?modeEntries().map(x=>x.kind==='income'?{...x,businessIncome:true}:x):modeEntries();
+    const std=TAX.standardDeduction(source,year);
+    $('stdCap').textContent=std.available?`Cap ${dollars(std.cap)} · entitlement ${dollars(std.entitlement)}`:'Not available this year';
+    $('stdClaimable').textContent=dollars(std.claimableTotal);
+    $('stdItemised').textContent=dollars(std.itemisedTotal);
+    $('stdTopUp').textContent=dollars(std.standard);
+    $('stdCarveOuts').textContent=dollars(std.carveOuts);
+    $('stdBasis').textContent=!std.available?'itemised claim only':std.betterMethod==='standard'?'standard deduction wins':'itemised claim wins';
+    const verdict=$('stdVerdict');
+    verdict.className=std.available?(std.betterMethod==='standard'?'tax-preview':'tax-preview review'):'tax-preview private';
+    verdict.textContent=std.reason;
+    // Written-evidence check: ss 900-35 to 900-45 repealed from 2026-27, so a claimed expense
+    // with no recorded evidence is called out here rather than quietly deducted.
+    const sub=TAX.substantiation(source,year);
+    const ev=$('stdEvidence');
+    ev.className=sub.atRisk?'tax-preview private':(sub.exceptionsRepealed?'tax-preview':'tax-preview review');
+    ev.textContent=sub.reason;
   }
   function drawRecords(){const title={trips:'Work journeys',expenses:'Spending & deductions',income:'Income from your roles'};
     $('recordHeading').textContent=title[view]||'Records';
@@ -252,7 +278,7 @@
     const ledgerMax=entries.reduce((m,x)=>Math.max(m,Number(x.revision)||0),0);
     return Math.max(Date.now(),ledgerMax+1,Number(previous||0)+1);
   }
-  function onSave(evt){evt.preventDefault();$('formError').hidden=true;const form=$('entryForm');const fd=new FormData(form);
+  async function onSave(evt){evt.preventDefault();$('formError').hidden=true;const form=$('entryForm');const fd=new FormData(form);
     const original=editingId?entries.find(x=>x.id===editingId):null;
     const kind=entryKind,date=String(fd.get('date')||''), actualYear=TAX.taxYear(date);
     if((!actualYear||!TAX.RATES[actualYear]) && !(original && !date && original.provisionalTaxYear===year))return fail('Enter a valid date in the chosen financial year. Imported undated records can stay provisional while editing.');
@@ -285,8 +311,18 @@
       if(!(record.amount>0)||!Number.isFinite(record.amount))return fail('Enter a positive gross income amount.');
       if(record.withheld>record.amount)return fail('Tax withheld cannot exceed gross income.');
     }
+    const receiptFile=kind==='expense'?$('receiptFile')?.files?.[0]:null;
+    if(receiptFile){
+      if(!globalThis.KoshaReceiptCloud?.isReady?.())return fail('Private receipt upload requires a configured KOSHA Cloud account. The file has not been saved.');
+      try{globalThis.KoshaReceiptStorage.validate(receiptFile)}catch(e){return fail(String(e.message||e));}
+    }
     if(original)entries=entries.map(x=>x.id===original.id?record:x);else entries.push(record);
-    $('entryDate').required=true;persist();closeModal();render();toast(original?'Entry updated. Cloud sync will follow if configured.':'Entry added. Export a backup regularly.');
+    $('entryDate').required=true;persist();render();closeModal();
+    if(receiptFile){
+      toast('Entry saved. Uploading the receipt privately…');
+      try{await globalThis.KoshaReceiptCloud.upload(record.id,receiptFile);toast('Entry saved. Receipt uploaded to private storage.');}
+      catch(e){toast(`Entry saved; receipt NOT uploaded: ${String(e.message||e).slice(0,120)}`);}
+    }else toast(original?'Entry updated. Cloud sync will follow if configured.':'Entry added. Export a backup regularly.');
   }
   function fail(message){$('formError').textContent=message;$('formError').hidden=false;}
   function exportReview(){
@@ -328,8 +364,23 @@
   }
   function markDeleted(id){
     const rows=new Map(readDeletions().map(x=>[x.id,x]));
-    rows.set(id,{id,revision:Date.now()});
+    const previous=Math.max(Number(rows.get(id)?.revision)||0,Number(entries.find(x=>x.id===id)?.revision)||0);
+    rows.set(id,{id,revision:nextRevision(previous)});
     localStorage.setItem(REMOTE_DEL_KEY,JSON.stringify([...rows.values()]));
+  }
+  function setAccount(accountId){
+    if(typeof accountId!=='string'||accountId.length>100)throw Error('Invalid cloud account.');
+    const marker=KEY+'-cloud-owner',prev=localStorage.getItem(marker);
+    if(prev===null&&entries.length&&!confirm(`Import ${entries.length} local record${entries.length===1?'':'s'} into this cloud account? Cancel stops cloud sign-in and keeps the local records on this device.`))return false;
+    if(prev!==null&&prev!==accountId){
+      entries=[];localStorage.removeItem(KEY);localStorage.removeItem(REMOTE_DEL_KEY);
+    }
+    workspaceKey=`${WORKSPACE_KEY}:${accountId}`;workspace=loadWorkspace();taxMode=workspace.mode;
+    localStorage.setItem(marker,accountId);populateRoleChoices();render();return true;
+  }
+  function clearAccount(){
+    entries=[];localStorage.removeItem(KEY);localStorage.removeItem(REMOTE_DEL_KEY);localStorage.removeItem(KEY+'-cloud-owner');
+    workspaceKey=WORKSPACE_KEY;workspace=PROFILE.normalize();taxMode=workspace.mode;populateRoleChoices();render();
   }
   // Minimal API for the authenticated cloud sync connector. No private data bundled in code.
   window.KoshaSyncBridge = Object.freeze({
@@ -342,34 +393,12 @@
       localStorage.setItem(REMOTE_DEL_KEY,JSON.stringify(deletions));
       persist(false);render();
     },
-    setAccount(accountId){
-      const marker=KEY+'-cloud-owner';
-      const prev=localStorage.getItem(marker);
-      if(prev===accountId)return;
-      // First-time sign-in on a device that was used in local-only mode: adopt the
-      // existing records so cloud sync can upload them. Only wipe if a different cloud
-      // account was previously bound to this browser.
-      if(prev!==null){
-        entries=[];
-        localStorage.removeItem(KEY);
-        localStorage.removeItem(REMOTE_DEL_KEY);
-      }
-      localStorage.setItem(marker,accountId);
-      render();
-    },
-    clearAccount(){
-      entries=[];
-      localStorage.removeItem(KEY);
-      localStorage.removeItem(REMOTE_DEL_KEY);
-      localStorage.removeItem(KEY+'-cloud-owner');
-      render();
-    }
+    setAccount,clearAccount
   });
 
   document.addEventListener('click',evt=>{
     const nav=evt.target.closest('[data-view]');if(nav){switchView(nav.dataset.view);return;}
     const mode=evt.target.closest('[data-tax-mode]');if(mode){setTaxMode(mode.dataset.taxMode);return;}
-    const kind=evt.target.closest('[data-kind]');if(kind){setKind(kind.dataset.kind);return;}
     const roleEdit=evt.target.closest('[data-role-edit]');if(roleEdit){openRoleDialog(roleEdit.dataset.roleEdit);return;}
     const roleDelete=evt.target.closest('[data-role-delete]');if(roleDelete){deleteRole(roleDelete.dataset.roleDelete);return;}
     const edit=evt.target.closest('[data-edit]');if(edit){editRecord(edit.dataset.edit);return;}
@@ -380,6 +409,7 @@
   $('heroAddTrip').addEventListener('click',()=>openModal('trip'));
   $('addFromRecords').addEventListener('click',()=>openModal({trips:'trip',expenses:'expense',income:'income',wfh:'wfh'}[view]||'trip'));
   $('entryForm').addEventListener('submit',onSave);
+  document.querySelectorAll('#entryDialog [data-kind]').forEach(button=>button.addEventListener('click',()=>setKind(button.dataset.kind)));
   $('closeDialog').addEventListener('click',closeModal);$('cancelDialog').addEventListener('click',closeModal);
   $('voiceEntry').addEventListener('click',startVoice);
   $('entryDialog').addEventListener('click',e=>{if(e.target===$('entryDialog'))closeModal()});

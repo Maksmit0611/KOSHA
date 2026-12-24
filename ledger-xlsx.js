@@ -31,6 +31,15 @@
         ['Other work expense candidates', packet.summary.otherDeduction],
         ['Reviewed WFH fixed-rate candidates', packet.summary.wfhDeduction],
         ['ALL candidate deductions (NOT an ATO approval)', packet.summary.deductions],
+        ['Standard deduction cap s 25-130 (blank = not available this FY)', packet.standardDeduction.cap == null ? '' : packet.standardDeduction.cap],
+        ['Assessable labour income for the cap s 25-130(4)', packet.standardDeduction.labourIncome],
+        ['Standard deduction remaining above itemised claim', packet.standardDeduction.standard],
+        ['Premiums / membership stacking on top s 25-130(3)', packet.standardDeduction.carveOuts],
+        ['TOTAL claimable work deduction (better basis)', packet.standardDeduction.claimableTotal],
+        ['Claim basis these figures favour', packet.standardDeduction.betterMethod],
+        ['Written evidence required for every claim (ss 900-35 to 900-45 repealed)', packet.substantiation.writtenEvidenceRequired ? 'YES' : 'Not enforced this FY'],
+        ['Claimed expenses with NO evidence reference', packet.substantiation.unevidenced.length],
+        ['Value of claims with no evidence reference', packet.substantiation.unevidencedTotal],
         ['Date missing / provisional rows', packet.summary.pendingDateCount],
         ['ATO car rate (AUD/km)', rate.car],
         ['Maximum cents/km kilometres per car', rate.capKm],
@@ -82,7 +91,13 @@
         ['WFH fixed rate', 'NOT VERIFIED', '2026-27', Tax.SOURCES.wfh],
         ['Travel classification', 'Direct job-to-job / home commuting', 'Both', Tax.SOURCES.travel],
         ['Ordinary meals', 'Generally private', 'Both', Tax.SOURCES.meals],
-        ['Expense evidence', 'Work nexus + no reimbursement + record', 'Both', Tax.SOURCES.general]
+        ['Expense evidence', 'Work nexus + no reimbursement + record', 'Both', Tax.SOURCES.general],
+        ['Standard work-expense deduction', Tax.RATES['2025-26'].standardWorkDeduction == null ? 'NOT AVAILABLE' : Tax.RATES['2025-26'].standardWorkDeduction, '2025-26', Tax.SOURCES.standardDeduction],
+        ['Standard work-expense deduction', Tax.RATES['2026-27'].standardWorkDeduction, '2026-27 onward', Tax.SOURCES.standardDeduction],
+        ['Substantiation exceptions $300 / $150 (ss 900-35 to 900-45)', 'REPEALED from 2026-27', '2026-27 onward', Tax.SOURCES.standardDeduction],
+        ['Small-expense rule $10 / $200 (s 900-125)', 'NOT REPEALED by this Act; not applied by KOSHA', '2026-27 onward', Tax.SOURCES.standardDeduction],
+        ['Written evidence exceptions ss 900-35 to 900-45', Tax.RATES['2025-26'].evidenceExceptions === false ? 'REPEALED' : 'IN FORCE, THRESHOLDS UNVERIFIED', '2025-26', Tax.SOURCES.standardDeduction],
+        ['Written evidence exceptions ss 900-35 to 900-45', Tax.RATES['2026-27'].evidenceExceptions === false ? 'REPEALED' : 'IN FORCE, THRESHOLDS UNVERIFIED', '2026-27 onward', Tax.SOURCES.standardDeduction]
       ]]
     ];
   }
